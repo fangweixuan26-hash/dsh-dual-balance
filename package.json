@@ -1,7 +1,7 @@
 {
   "name": "dsh-dual-balance",
-  "version": "0.1.0",
-  "description": "DSH status-bar plugin: show the signed-in DeepSeek account's Platform wallet next to the DEEPSEEK_API_KEY balance, as one pill in the composer stats band",
+  "version": "0.2.0",
+  "description": "DSH status-bar plugin: show the active DeepSeek balance (signed-in account or DEEPSEEK_API_KEY) as one concise pill in the composer stats band",
   "type": "module",
   "main": "lib/index.js",
   "exports": {
@@ -14,7 +14,8 @@
     "cordis.patch.yml",
     "README.md",
     "README.en.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    "assets"
   ],
   "keywords": [
     "dsh",
@@ -37,13 +38,14 @@
     "client": {
       "platform": "web",
       "inject": [
-        "@deepseek-ai/dsh-client-ui-slots"
+        "@deepseek-ai/dsh-client-ui-conversation",
+        "@deepseek-ai/dsh-client-ui-model-selection"
       ]
     }
   },
   "engines": {
-    "node": ">=20",
-    "dsh": ">=0.1.5-rc.1"
+    "node": "^24.22.3 || >=26.13.1",
+    "dsh": "^0.3.0-rc.4"
   },
   "scripts": {
     "test": "node tests/host-smoke.mjs && node tests/client-smoke.mjs"

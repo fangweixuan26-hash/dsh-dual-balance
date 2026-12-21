@@ -1,230 +1,216 @@
-# dsh-dual-balance
+<div align="center">
+  <img src="assets/hero-banner-en.webp" alt="dsh-dual-balance — Your active balance. One quiet pill." width="100%">
+</div>
 
-**English** | [中文](README.md)
+<p align="center">
+  <a href="README.md"><b>中文</b></a> &nbsp;·&nbsp;
+  <a href="#installation">Install</a> &nbsp;·&nbsp;
+  <a href="#how-the-source-is-chosen">Source</a> &nbsp;·&nbsp;
+  <a href="#states-and-copy">States</a> &nbsp;·&nbsp;
+  <a href="#faq">FAQ</a>
+</p>
 
-[![CI](https://github.com/fangweixuan26-hash/dsh-dual-balance/actions/workflows/ci.yml/badge.svg)](https://github.com/fangweixuan26-hash/dsh-dual-balance/actions/workflows/ci.yml)
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![node](https://img.shields.io/badge/node-%E2%89%A520-brightgreen.svg)](package.json)
-[![dsh](https://img.shields.io/badge/dsh-%E2%89%A50.1.5--rc.1-blueviolet.svg)](package.json)
-[![platform](https://img.shields.io/badge/platform-web-4c8bf5.svg)](package.json)
-[![dependencies](https://img.shields.io/badge/dependencies-0-success.svg)](package.json)
+<p align="center">
+  <a href="CHANGELOG.md"><img alt="version 0.2.0" src="https://img.shields.io/badge/version-0.2.0-4d6bfe?style=flat-square&labelColor=0a0a0a"></a>
+  <a href="package.json"><img alt="DSH ^0.3.0-rc.4" src="https://img.shields.io/badge/DSH-%5E0.3.0--rc.4-6799fe?style=flat-square&labelColor=0a0a0a"></a>
+  <a href="package.json"><img alt="Node 24.22.3 or newer" src="https://img.shields.io/badge/Node-24.22.3%2B-4d6bfe?style=flat-square&labelColor=0a0a0a"></a>
+  <a href="LICENSE"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-4d6bfe?style=flat-square&labelColor=0a0a0a"></a>
+  <img alt="zero runtime dependencies" src="https://img.shields.io/badge/deps-0-4d6bfe?style=flat-square&labelColor=0a0a0a">
+</p>
 
-> See the balance of the **DeepSeek account you signed in with** — not just the API key's — right in the DeepSeek Harness status bar.
-
-![The composer stats band in DSH, with the balance pill among the official pills](assets/status-band.png)
-
-*A real screenshot: `余额 ¥9.49` is this plugin, sitting between the official `1 轮 239 步 · 280 tok/s`, `65M tok · 缓存命中 99.6%` and the context ring — same row, same type scale, same icon language.*
+> [!NOTE]
+> **v0.2.0 · DSH `0.3.0-rc.4` ready**<br>
+> CSS Anchor Positioning for the dialog, no Harness Client package imports, a balance source that follows the active model, and a dialog reduced to the essential rows. Full notes in [CHANGELOG.md](CHANGELOG.md).
 
 ---
 
-## Why another balance plugin
+<sub>01 · THE IDEA</sub>
 
-DSH has two distinct wallet sources, and the community only covered one of them:
+## The balance you are actually using
 
-| Source | Data | Community plugins |
+DSH has two wallets: the **signed-in account's Platform wallet** and the **`DEEPSEEK_API_KEY` wallet**.
+`dsh-dual-balance` connects both, but puts only the one **currently in use** on the status bar.
+
+| Active model source | Shown | Data |
 | :--- | :--- | :--- |
-| **Signed-in account** | Platform wallet: recharge + granted bonus (the `deepseekAccount` service) | ❌ nobody |
-| **API key** | `GET https://api.deepseek.com/user/balance` | ✅ several |
+| `deepseek-account` | **Account balance** | `normal_wallets` (recharge) + `bonus_wallets` (bonus); headline is the sum |
+| Any other provider, including `deepseek-official` | **API balance** | `GET https://api.deepseek.com/user/balance` |
 
-[dsh-usage-state](https://github.com/takboo/dsh-usage-state), [dsh-balance-quota](https://github.com/kongshan-zhuyu/dsh-balance-quota), [dsh-balance-status](https://www.npmjs.com/package/dsh-balance-status) and [@absons/dsh-deepseek-balance](https://www.npmjs.com/package/@absons/dsh-deepseek-balance) all read only the API key's balance — none of them uses the host's built-in `deepseekAccount` service, so none can answer "how much is left in the account I'm signed into".
+The pill is always one short line, `余额 ¥8.81`; opening it gives only a few necessary rows — sitting in the same composer band, in the same quiet ink as the official stats pills. Switch the model source and it follows.
 
-**This plugin puts both in one status bar** and handles the relationship for you:
+<p align="center">
+  <img src="assets/status-band.webp" alt="Real DSH 0.3.0-rc.4 stats band: official turns, cache, balance and context ring in one row" width="100%">
+</p>
+<p align="center"><sub>Real UI · DSH 0.3.0-rc.4 Desktop · dark theme · cropped and laid out for this README</sub></p>
 
-- Same account (the common case): the two sources are **one wallet**, differing only by the official endpoint's two-decimal rounding → the pill **collapses to one figure**, `余额 ¥9.49`.
-- Key belongs to another account: the numbers genuinely differ → both segments show, `账号 … | API …`.
+---
 
-Either way the full breakdown (recharge / bonus / total / timestamp) is one click away.
+<sub>02 · THE EXPERIENCE</sub>
 
-## Features
+## Only the necessary rows
 
-- **Account balance** — the host's `deepseekAccount.getBalance()` → Platform wallet, with **recharge and granted bonus read separately**, at Platform's full precision.
-- **API balance** — `DEEPSEEK_API_KEY` → the official `/user/balance`.
-- **Click for details** — the same anchored dialog seat the official stat pills use (literally the same `useAnchoredPosition` primitive); Esc or an outside click closes it, and opening it forces a fresh read.
-- **Automatic collapse** — one wallet shows as one figure; no status-bar width wasted on a duplicate.
-- **Zero config, zero dependencies** — install and go; no npm runtime dependency at all.
-- **Secrets stay on the machine** — the account grant and API key are used only inside the host process; the browser reads numbers from a loopback-only route.
-- **Failures never lie** — a failed read keeps the last good number and marks it `⚠`; a failure is never rendered as `0`.
-- **Pixel-aligned with the official status bar** — the pill shape, hover, dialog and icon all reuse the official CSS recipes and primitives (below).
+Which source is active, the main currency's recharge and bonus values, and when it was updated. Nothing else. No side-by-side duplicate figures and no explanatory paragraphs.
 
-## Install
+<p align="center">
+  <img src="assets/balance-dialog.webp" alt="Balance dialog: balance ¥8.81, current API, topped up ¥8.81, bonus ¥0.00, updated 15:51" width="100%">
+</p>
+<p align="center"><sub>Real UI · the dialog after clicking the pill · opening it refreshes immediately</sub></p>
 
-Requires DSH `0.1.5-rc.1` or newer and Node ≥ 20. The package **ships a prebuilt `lib/`**, so installation has no build step.
+| Row | Meaning |
+| :--- | :--- |
+| **Current** | Whether this reading came from `API` or `Account`, selected by the Session's active model source |
+| **Topped up** | Recharge balance for the active source and primary currency |
+| **Bonus** | Granted bonus for the active source and primary currency |
+| **updated** | The time of this read; opening the dialog forces a fresh one |
 
-**Straight from the repository** (recommended; identical to the source):
+The primary currency is `CNY` when present, otherwise the largest by absolute value; any extra currency gets one compact row. A failed read keeps the last good value and marks it `⚠` rather than faking `0`.
+
+---
+
+<sub>03 · INSTALL</sub>
+
+## Installation
+
+Requires **DSH `^0.3.0-rc.4`** (running build: `0.3.0-rc.4`) and **Node `^24.22.3 || >=26.13.1`**.
+The package ships a prebuilt `lib/`, so there is no install-time build and no npm runtime dependency.
+
+**From GitHub**
 
 ```bash
 dsh plugin --profile web add github:fangweixuan26-hash/dsh-dual-balance
 ```
 
-**From a local checkout** (edits take effect immediately — good for development):
+**From a local checkout** (edits take effect directly — good for development)
 
 ```bash
-dsh plugin --profile desktop add /path/to/dsh-dual-balance
+dsh plugin --profile web add /path/to/dsh-dual-balance
 ```
 
-**Desktop clients** are supported too — pass your desktop profile name to `--profile` (this machine uses `desktop`).
-
-Both halves reload through HMR; if the UI does not change, refresh the page once.
-
-Uninstall:
+**Desktop clients**: use your desktop profile name with `--profile` (this machine uses `desktop`). After installing, `dsh-dual-balance` should appear on the **Plugins** page; if the UI does not change, refresh the page once.
 
 ```bash
+# Uninstall
 dsh plugin --profile web remove dsh-dual-balance
 ```
 
-## What you get
+---
 
-One more pill in the composer stats band:
+<sub>04 · SOURCE</sub>
 
-```
-↻ 4 轮 239 步 · 280 tok/s   🗄 65M tok · 缓存命中 99.6%   [wallet] 余额 ¥9.49   ◐ 46%
-```
+## How the source is chosen
+
+The plugin reads the Session's live model selection (`modelDirectories` → `current.provider`, falling back to `useProjection('modelSelection')`):
+
+- **provider `deepseek-account`** → the account wallet: `normal_wallets` (recharge) + `bonus_wallets` (bonus), with their sum as the headline balance;
+- **any other provider** (including `deepseek-official`) → the `DEEPSEEK_API_KEY` balance from the official API.
+
+The **当前使用** row in the dialog names whether the figure came from the account or the API. Switching the model provider updates the pill and dialog; a blank Session resolves the correct source from the model catalog's default selection too.
+
+> This plugin covers DSH's DeepSeek account / DeepSeek API routes; other providers are shown as the API-key balance.
+
+---
+
+<sub>05 · STATES</sub>
+
+## States and copy
 
 | State | Pill |
 | :--- | :--- |
-| Normal, one account | `余额 ¥9.49` |
-| Two accounts, genuinely different | `账号 ¥13.78 | API ¥2.00` |
-| Account signed out | `账号 未登录` |
-| Host has no `deepseekAccount` (non-account composition) | `账号 不支持` |
-| `DEEPSEEK_API_KEY` not configured | `API 未配置` |
-| Request failed | `… 读取失败` (red); the dialog carries the reason |
-| Loopback route unreachable | `余额不可用` |
-| Failed, but a previous success exists | the old value + `⚠`, dialog marked "last good reading + reason" |
+| Normal | `Balance ¥8.81` |
+| Using the account route, but signed out | `Balance signed out` |
+| Using the account route, but the Host has no `deepseekAccount` | `Balance unsupported` |
+| Using the API route, but no `DEEPSEEK_API_KEY` | `Balance not configured` |
+| Request failed | `Balance read failed` (error ink), with the reason in the dialog |
+| Loopback route unreachable | `Balance unavailable` |
+| Failed, but a previous success exists | `Balance ¥8.81 ⚠`, dialog marked "last good reading + reason" |
 | Signed out / no key / unsupported | **no** stale fallback — those are real states, not failures |
 
-Background refresh every 60 s; opening the dialog forces one immediate refresh.
+Background refresh every 60 s; opening the dialog forces one immediate refresh. Copy follows the browser language: Chinese on `zh-*`, English otherwise.
 
-*(The pill's own labels follow the browser language: Chinese on a `zh-*` locale, English otherwise.)*
+---
 
-## Where the numbers come from
+<sub>06 · VERIFIED</sub>
 
-| Segment | Source | Value |
-| :--- | :--- | :--- |
-| Account | host `deepseekAccount.getBalance()` → Platform `/api/v0/users/get_user_summary` | `normal_wallets` (recharge) + `bonus_wallets` (granted), **Platform's full precision** |
-| API | `GET https://api.deepseek.com/user/balance` (Bearer `DEEPSEEK_API_KEY`) | `balance_infos[].total_balance` / `granted_balance` / `topped_up_balance`, two decimals |
+## Compatibility and verification
 
-The pill shows a single figure: **CNY when present**, otherwise the largest wallet by absolute value. Every currency and the recharge/bonus split live in the dialog.
+- **DSH `0.3.0-rc.4` + Desktop (Windows)**: verified live pill rendering, the API balance selected while the active provider is `deepseek-official`, the concise dialog, manual refresh, outside-click and Escape dismissal.
+- Switching to `deepseek-account`, and failure/degradation branches, are covered by the smoke tests. Light theme was not visually checked; all styling goes through official theme tokens.
+- `npm test` passes on the default Node and on the DSH-bundled Node 24.22.3; `node --check` and `git diff --check` pass.
+- The read-only status route keeps DSH 0.3's default authentication (`webServer` defaults to `auth: 'required'`), reached through a same-origin `fetch` that carries the page's session credential.
 
-**Collapse rule**: when both sources are ready, share a currency, and the account side (recharge + bonus) differs from the API total by ≤ 0.01, they are treated as one wallet and the pill collapses. The threshold follows from the official endpoint reporting two decimals — one wallet can differ by at most half a cent across the two.
+---
 
-## Alignment with the official status bar
+<details>
+<summary><b>Engineering notes</b></summary>
 
-This is not "looks like the official one" — it reuses the official recipes and primitives, each with its provenance noted in `lib/client.js`:
+### The two halves
 
-| Piece | Source |
-| :--- | :--- |
-| Pill shape | The band's own CSS: ghost background, `border-radius: 999px`, `padding: 1px 8px`, `gap: 6px`, tertiary ink, `calc(var(--dsh-content-font-size-secondary, 13px) - 1px)` type |
-| Hover / expanded | `.dshdb-pill:hover, .dshdb-pill[aria-expanded="true"]` → `var(--dsw-alias-interactive-bg-hover)` + `var(--dsw-alias-label-secondary)`, **pure CSS and instant**, exactly like the official pills. The sheet is injected by the plugin and tagged `data-plugin`, so unloading the plugin removes it |
-| Click dialog | The official `useAnchoredPosition` + `useDismissOnOutsidePointer` primitives around the official `stat-dialog` panel recipe (`--dsw-specific-menu` surface, `--dsw-elevation-prominent` shadow, `z-index: 1100`), portaled to `<body>` with `role="dialog"` |
-| Icon | The official contract: `viewBox="0 0 16 16"`, `fill="none"`, `strokeWidth={1}`, `stroke="currentColor"`, `aria-hidden` |
-| Motion tokens | The shared parameters are `--ds-transition-duration` (0.2s), `-fast` (0.1s), `-slow` (0.3s) and `--ds-ease-in-out` (cubic-bezier(0.4, 0, 0.2, 1)). This plugin's hover and expand are instant, like the official pills, so it **invents no motion of its own** |
+- **Host** — [lib/index.js](lib/index.js): a zero-import function plugin; `inject: ['credentials', 'webServer']`; registers `GET /api/dsh-dual-balance/status`; `deepseekAccount` is read lazily through `ctx.get` and reported as `unavailable` when absent; both wallets are read concurrently, with a 60 s cache and shared in-flight read, plus per-source stale-while-error.
+- **Client** — [lib/client.js](lib/client.js): the `window.__ModuleLoader__.load({ id, factory })` envelope, requiring only `react` and `react-dom`; runtime `inject: ['slots', 'modelDirectories']`; registers into `conversation.composer.dock` (`id: 'dual-balance'`, `order: 2`, after the official `activity` 0 and `usage` 1 entries).
+- **Manifest** — [package.json](package.json): `engines.dsh: ^0.3.0-rc.4`; `engines.node: ^24.22.3 || >=26.13.1`; `dsh.client.inject` is ordering only: conversation and model-selection.
 
-### Two traps, kept in the source as guardrails
+### DSH 0.3 adaptation notes
 
-**1. The pill must never set `width: 100%`.** The band is a horizontal flex row; one greedy entry ellipsizes every official pill beside it (`1 轮 1...`). The first version of this plugin did exactly that.
+- DSH 0.3 removed `useAnchoredPosition`; the dialog now follows the current **CSS Anchor Positioning** recipe: a unique `anchor-name`, `position-anchor` on the panel, `@position-try` viewport fallbacks, and the official scrolling/max-height rules.
+- No `@deepseek-ai/dsh-client-*` module is loaded; outside-pointer, outside-click and Escape dismissal are local, so a Harness Client package change cannot take the slot entry down again.
+- The stylesheet is installed by `ctx.effect` inside `apply` and removed on unload/replacement; the module-scope `<style>` left by 0.1.0 is cleaned up on upgrade.
+- `response.ok` is checked before JSON parsing, so a rejected authenticated route reports `HTTP <status>` instead of a JSON parse error.
 
-**2. Hover state must not be React state.** Tracking hover in `useState`, or using an `opacity` flag for "refreshing", breaks the moment `mouseleave` does not fire as expected or the flag's clear is dropped by React (which is what happens when you put a side effect inside a `setState` updater) — the pill then stays faded **until the next click**. CSS `:hover` / `[aria-expanded]` has no such failure mode.
+### File map
 
-### About the wallet icon
-
-The official icon set has **no wallet or coin glyph** (the closest names are `IconApiOutline`, actually a `>_` prompt, and `IconDataOutline`, a database cylinder), so this one is hand-drawn. Its size is not eyeballed either — it is matched to the **ink bounding-box width** of the two official icons beside it, because the band lays its icons out horizontally and the eye compares horizontal run (heights disagree inside the set: the gauge is 13.21 tall, the database 13.78, and matching a cylinder's height would make a solid wallet outline read heavier than every neighbour):
-
-| Icon | Ink w × h |
-| :--- | :--- |
-| `IconGaugeOutlineRegular` | 13.25 × 13.21 |
-| `IconDatabaseOutlineRegular` | 12.00 × 13.78 |
-| this wallet (v1, squashed) | 12.50 × 7.00 |
-| this wallet (v2, too small) | 11.00 × 10.00 |
-| **this wallet (current)** | **12.30 × 11.20** |
-
-That lands inside the pair's own 12.00–13.25: 2.5% wider than the database, 7.2% narrower than the gauge. Swapping in any official icon is a one-place change in `WalletIcon`.
-
-## Configuration
-
-None needed. Internal constants:
-
-| Constant | Default | Meaning |
-| :--- | :--- | :--- |
-| `ROUTE` (host) | `/api/dsh-dual-balance/status` | Read-only route (`?refresh=1` bypasses the cache) |
-| `API_BALANCE_URL` (host) | `https://api.deepseek.com/user/balance` | Official balance endpoint |
-| `API_KEY_REF` (host) | `DEEPSEEK_API_KEY` | Credential / environment reference name |
-| `CACHE_TTL_MS` (host) | `60000` | Server-side cache window |
-| `API_TIMEOUT_MS` (host) | `10000` | Official endpoint timeout |
-| `POLL_MS` (client) | `60000` | Browser poll interval |
-
-To display a different API key, point `API_KEY_REF` at another name in `~/.dsh/.credentials.yaml`.
-
-## How it works
-
-```
-┌──────────────────────┐                    ┌─────────────────────────────┐
-│ Platform wallet      │◀── deepseekAccount │ Host half (lib/index.js)     │
-│ (the signed-in acct) │     .getBalance()  │ · zero imports, zero deps    │
-├──────────────────────┤                    │ · both wallets read together │
-│ api.deepseek.com     │◀── Bearer cred     │ · 60s cache + shared inflight│
-│ /user/balance        │                    │ · per-source stale fallback  │
-└──────────────────────┘                    │ · GET /api/dsh-dual-balance/ │
-                                            │        status                │
-                                            └──────────────┬──────────────┘
-                                                           │ same-origin fetch
-                                            ┌──────────────▼──────────────┐
-                                            │ Client half (lib/client.js)  │
-                                            │ · composer.dock pill         │
-                                            │ · official anchored dialog   │
-                                            └─────────────────────────────┘
+```text
+dsh-dual-balance/
+├─ lib/index.js            Host half: read-only route, cache and fallbacks
+├─ lib/client.js           Client half: pill, source selection, CSS-anchored dialog
+├─ cordis.patch.yml        bundle insert row
+├─ package.json            manifest / engines
+├─ tests/host-smoke.mjs    Host behavior suite
+├─ tests/client-smoke.mjs  Client pure helpers and lifecycle suite
+├─ assets/                 README visuals (hero / real UI / dialog)
+└─ CHANGELOG.md
 ```
 
-**Host half** (`lib/index.js`) — a function plugin (`name` / `inject` / `apply`) with **zero imports**.
-
-- `deepseekAccount` is deliberately **not** in `inject`: it ships only with the account (desktop) composition, and its absence must not take the whole plugin down. It is read per request through `ctx.get('deepseekAccount')` and reported as `unavailable` when missing.
-- `CredentialRef` is a brand over the identifier string, so the literal `'DEEPSEEK_API_KEY'` is the same value at runtime — no dependency on `@deepseek-ai/dsh-credentials` needed.
-- Both wallets are read concurrently; concurrent callers share one in-flight read inside the 60 s window; manual refresh bypasses the cache.
-- Each source carries its own `state`, plus a per-source stale-while-error fallback.
-
-**Client half** (`lib/client.js`) — the `window.__ModuleLoader__.load({ id, factory })` envelope, requiring only frozen-table platform modules (`react`, `react-dom`, `@deepseek-ai/dsh-client-ui-primitives`), with `inject: ['slots']`, registering into `conversation.composer.dock` (the official stats entry is `id: 'stats', order: 0`; this plugin uses `order: 1`).
-
-> Do not register into `conversation.composer.bar` — that is the composer body itself, a `single` slot the core already owns; registering there conflicts.
-
-## Development and tests
+### Development and tests
 
 ```bash
 npm test
 # same as:
-node tests/host-smoke.mjs     # host half: route, cache, collapse rule, per-source degradation
-node tests/client-smoke.mjs   # client half: collapse rule, amount formatting, every state's copy
+node tests/host-smoke.mjs
+node tests/client-smoke.mjs
 ```
 
-Both suites are **dependency-free plain Node scripts** that load the **shipped `lib/` artifacts** (not a copy of the source), so they test what users actually install.
+Both suites are dependency-free plain Node scripts that load the shipped `lib/` artifacts. CI runs on Node 24.22.3 and 26.13.1 and separately checks that the committed artifacts parse. **`lib/` must stay committed** — `dsh plugin add github:...` does not build on install.
 
-CI runs both suites on Node 20 / 22 / 24 and separately checks that the committed artifacts parse.
+</details>
 
-While developing:
-
-- Client-half edits hot-replace through HMR; refresh the page.
-- Host-half edits re-import through HMR; restart DSH if they do not take.
-
-**`lib/` must stay committed** — `dsh plugin add github:...` installs the repository as-is, with no build step.
-
-## Compatibility
-
-- Verified on **DSH `0.2.0-rc.2` with the Desktop client (Windows)**: account wallet, API balance, collapse, dialog, and the degradation paths.
-- When `deepseekAccount` is absent the plugin reports `账号 不支持` and keeps working (e.g. a plain Web-profile composition).
-- Beyond Node built-ins and the platform modules in DSH's frozen module table, it **imports nothing**.
+---
 
 ## FAQ
 
-**Why do the two numbers differ?**
-The official `/user/balance` reports two decimals while the Platform wallet reports full precision. One wallet can differ by at most half a cent, which is what the plugin collapses on; a larger gap means `DEEPSEEK_API_KEY` belongs to a different account.
+**Why do I see only one balance now?**
+
+The pill follows the Session's model source: `deepseek-account` shows the account wallet, other providers (such as `deepseek-official`) show the API-key wallet. The dialog's `当前使用` row confirms the source.
+
+**How do I see the other balance?**
+
+Switch the model's provider to the other source. The plugin follows the Session's model selection live.
 
 **Why is the granted bonus 0?**
-The granted credit is used up. The recharge balance is unaffected.
+
+The bonus credit is used up; the recharge balance is unaffected.
 
 **Does this leak my API key?**
-No. The API key and account grant are used only inside the host process; the browser calls a loopback route, `/api/dsh-dual-balance/status`, and receives only numbers, states, and error text.
+
+No. The API key and account credential are used only inside the Host process; the browser calls an authenticated same-origin status route and receives only numbers, states, and error text.
 
 **The pill looks permanently grey.**
-That means a failed or unconfigured read — hover it and the dialog gives the reason. A healthy pill is tertiary ink and darkens on hover.
 
-## License
+The active source failed or is not configured — open the dialog for the reason. A healthy pill is tertiary ink and darkens on hover or while open.
 
-[MIT](LICENSE)
+---
+
+<p align="center">
+  <sub>Unofficial community plugin, not affiliated with DeepSeek.<br>
+  DeepSeek and DeepSeek Harness names and marks belong to their respective owners. UI screenshots come from this machine's DSH 0.3.0-rc.4 Desktop build, cropped and laid out for this README; hero type uses Montserrat / DM Sans (SIL OFL).<br>
+  <a href="LICENSE">MIT License</a> · <a href="CHANGELOG.md">Changelog</a> · <a href="README.md">中文</a></sub>
+</p>

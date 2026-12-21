@@ -6,7 +6,10 @@
  * and the stale-while-error cache. Run with `node tests/host-smoke.mjs`.
  */
 import assert from 'node:assert/strict'
+import { readFile } from 'node:fs/promises'
 import { apply, inject, name } from '../lib/index.js'
+
+const manifest = JSON.parse(await readFile(new URL('../package.json', import.meta.url), 'utf8'))
 
 /**
  * Build a stub Host context whose wallet reads are scripted per test.
@@ -16,7 +19,7 @@ import { apply, inject, name } from '../lib/index.js'
  * @returns the context plus the captured route and request log.
  */
 function makeCtx(options = {}) {
-  const calls = { account: 0, fetch: 0 }
+  const calls = { account: 0, fetch: 0, metadata: undefined }
   const route = { current: null }
   const ctx = {
     logger: { warn() {} },
@@ -25,8 +28,9 @@ function makeCtx(options = {}) {
       if (service !== 'deepseekAccount') return undefined
       if (options.accountService === false) return undefined
       return {
-        async getBalance() {
+        async getBalance(metadata) {
           calls.account += 1
+          calls.metadata = metadata
           if (options.accountThrows === true) throw new Error('platform exploded')
           return options.account
         },
@@ -109,6 +113,11 @@ const originalFetch = globalThis.fetch
   })
   assert.equal(body.api.state, 'ready')
   assert.equal(body.api.isAvailable, true)
+  assert.deepEqual(ctx.fetchCalls.metadata, {
+    version: manifest.version,
+    locale: 'zh-CN',
+    timezoneOffsetSeconds: -new Date().getTimezoneOffset() * 60,
+  }, 'account reads send the current AccountClientMetadata shape')
   assert.deepEqual(body.api.infos, [{
     currency: 'CNY',
     totalBalance: '110.00',

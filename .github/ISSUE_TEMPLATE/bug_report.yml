@@ -13,7 +13,7 @@ body:
     attributes:
       label: DSH version and client
       description: Run `dsh --version`, and say whether this is the Web or Desktop client.
-      placeholder: 0.2.0-rc.2, Desktop (Windows)
+      placeholder: 0.3.0-rc.4, Desktop (Windows)
     validations:
       required: true
 
@@ -21,7 +21,7 @@ body:
     id: plugin-version
     attributes:
       label: dsh-dual-balance version
-      placeholder: 0.1.0
+      placeholder: 0.2.0
     validations:
       required: true
 
@@ -38,11 +38,14 @@ body:
     attributes:
       label: Route payload
       description: |
-        Paste the output of this command. It contains balances and error text
-        only — no keys, no tokens.
+        Open DevTools on the authenticated DSH page and evaluate
+        `await (await fetch('/api/dsh-dual-balance/status?refresh=1')).json()`,
+        then paste the result. It contains balances and error text only — no
+        keys, no tokens. DSH 0.3 protects Web routes by default, so a bare curl
+        without the page's session cookie receives 401/503.
       render: json
       value: |
-        curl -s "http://127.0.0.1:19387/api/dsh-dual-balance/status?refresh=1"
+        await (await fetch('/api/dsh-dual-balance/status?refresh=1')).json()
     validations:
       required: false
 
